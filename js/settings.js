@@ -1,17 +1,77 @@
-/* RAF SPACE — settings.js */
+/* ============================================================
+   RAF SPACE — settings.js
+   Profile editing, Light/Dark/System appearance, storage stats,
+   backup export/import and the destructive "reset everything".
+   ============================================================ */
 (function(){
   initShell('settings');
   document.getElementById('mobileNavToggle').innerHTML = ICONS.menu;
 
-  function paintTheme(){
-    const theme = document.documentElement.getAttribute('data-theme') || 'light';
-    document.getElementById('lightOption').style.outline = theme==='light' ? '2px solid var(--primary)' : 'none';
-    document.getElementById('darkOption').style.outline = theme==='dark' ? '2px solid var(--primary)' : 'none';
-  }
-  paintTheme();
-  document.getElementById('lightOption').addEventListener('click', () => { document.documentElement.setAttribute('data-theme','light'); RAF.saveSettings({theme:'light'}); paintTheme(); });
-  document.getElementById('darkOption').addEventListener('click', () => { document.documentElement.setAttribute('data-theme','dark'); RAF.saveSettings({theme:'dark'}); paintTheme(); });
+  /* ================= PROFILE ================= */
+  // Load the existing profile into the form fields on page open.
+  let pendingPhoto = null; // holds a newly-cropped photo until Save is pressed
+  const photoCircle = document.getElementById('settingsPhotoCircle');
+  const photoPlaceholder = document.getElementById('settingsPhotoPlaceholder');
+  const photoInput = document.getElementById('settingsPhotoInput');
+  const fullNameInput = document.getElementById('settingsFullName');
+  const usernameInput = document.getElementById('settingsUsername');
+  const bioInput = document.getElementById('settingsBio');
 
+  function loadProfileIntoForm(){
+    const profile = RAF.getProfile() || {};
+    fullNameInput.value = profile.fullName || '';
+    usernameInput.value = profile.username || '';
+    bioInput.value = profile.bio || '';
+    if(profile.photo){
+      photoPlaceholder.style.display = 'none';
+      photoCircle.innerHTML = `<img src="${profile.photo}" alt="Profile photo">`;
+    }
+  }
+  loadProfileIntoForm();
+
+  // Clicking the circle or "Change Photo" both open the file picker.
+  photoCircle.addEventListener('click', () => photoInput.click());
+  document.getElementById('changePhotoBtn').addEventListener('click', () => photoInput.click());
+  photoInput.addEventListener('change', () => {
+    const file = photoInput.files[0];
+    if(!file) return;
+    // crop to a square client-side, then preview as a circle (same helper used in onboarding)
+    cropImageToSquareDataURL(file, 256, (dataUrl) => {
+      if(!dataUrl){ toast('Could not read that image'); return; }
+      pendingPhoto = dataUrl;
+      photoCircle.innerHTML = `<img src="${dataUrl}" alt="Profile photo">`;
+    });
+  });
+
+  document.getElementById('saveProfileBtn').addEventListener('click', () => {
+    const fullName = fullNameInput.value.trim();
+    const username = usernameInput.value.trim().toLowerCase();
+    if(!fullName){ toast('Enter your name'); fullNameInput.focus(); return; }
+    if(!/^[a-z0-9_]+$/.test(username)){ toast('Username must be lowercase letters, numbers or underscores'); usernameInput.focus(); return; }
+
+    const patch = { fullName, username, bio: bioInput.value.trim() };
+    if(pendingPhoto) patch.photo = pendingPhoto;
+    RAF.saveProfile(patch);
+
+    // profile appears in the sidebar and topbar account menu — refresh both instantly, everywhere on this page
+    renderSidebar('settings');
+    renderAccountMenu();
+    toast('Profile updated');
+  });
+
+  /* ================= APPEARANCE (Light / Dark / System) ================= */
+  function paintThemeCards(){
+    const current = (RAF.settings && RAF.settings.theme) || 'system';
+    document.querySelectorAll('.theme-option').forEach(card => {
+      card.classList.toggle('picked', card.dataset.themeOption === current);
+    });
+  }
+  paintThemeCards();
+  document.querySelectorAll('.theme-option').forEach(card => {
+    card.addEventListener('click', () => { setTheme(card.dataset.themeOption); paintThemeCards(); });
+  });
+
+  /* ================= STORAGE ================= */
   function renderStorage(){
     const bytes = RAF.storageBytes();
     const kb = (bytes/1024).toFixed(1);
@@ -28,43 +88,20 @@
   }
   renderStorage();
 
-  document.getElementById('exportBtn').addEventListener('click', () => {
-    const data = RAF.exportJSON();
-    const blob = new Blob([data], {type:'application/json'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `raf-space-backup-${RAF.daysFromNow(0)}.json`;
-    a.click();
-    toast('Backup exported');
-  });
+  /* ================= BACKUP (Export / Import) =================
+     Both share the exact same logic as the account-menu dropdown —
+     see exportBackupFile()/triggerImportBackup() in app.js — so a
+     backup made from either place behaves identically. */
+  document.getElementById('exportBtn').addEventListener('click', exportBackupFile);
+  document.getElementById('importBtn').addEventListener('click', triggerImportBackup);
 
-  document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
-  document.getElementById('importFile').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if(!file) return;
-    confirmImport(file);
-  });
-  function confirmImport(file){
-    const html = `<div class="modal-header"><h3>Import Backup?</h3></div>
-      <div class="modal-body"><p style="font-size:13.5px;color:var(--text-secondary);">This will replace everything currently stored in RAF SPACE with the contents of "${escapeHtml(file.name)}". Consider exporting a backup first.</p></div>
-      <div class="modal-footer"><button class="btn btn-secondary" id="mCancel">Cancel</button><button class="btn btn-primary" id="mConfirm">Import &amp; Replace</button></div>`;
-    const b = openModal(html);
-    b.querySelector('#mCancel').addEventListener('click', closeModal);
-    b.querySelector('#mConfirm').addEventListener('click', () => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if(RAF.importJSON(reader.result)){ toast('Backup imported'); closeModal(); setTimeout(()=>window.location.href='dashboard.html', 600); }
-        else toast('Import failed — invalid file');
-      };
-      reader.readAsText(file);
-    });
-  }
-
+  /* ================= DATA MANAGEMENT — reset everything ================= */
   document.getElementById('resetBtn').addEventListener('click', () => {
-    confirmDialog('Erase every topic, note, task and file? This cannot be undone.', () => {
+    confirmDialog('Erase every topic, note, task, file and your profile? This cannot be undone.', () => {
       RAF.resetAll();
       toast('Everything erased');
-      setTimeout(()=>window.location.href='dashboard.html', 600);
+      // profile is gone too, so send the user back through onboarding
+      setTimeout(()=>window.location.href='onboarding.html', 600);
     });
   });
 })();

@@ -86,18 +86,91 @@ function currency(n){
   return '₹' + Number(n||0).toLocaleString('en-IN');
 }
 
-/* ---------------- Theme ---------------- */
-function initTheme(){
-  const theme = RAF.settings.theme || 'light';
-  document.documentElement.setAttribute('data-theme', theme);
+/* ---------------- Profile avatar ----------------
+   Renders a circular avatar: the user's uploaded photo if set, otherwise
+   a colored circle with their initials. Used in the sidebar, topbar
+   account menu and Settings page so every surface stays in sync. */
+function avatarInitials(profile){
+  const name = (profile && (profile.fullName || profile.username)) || '?';
+  return name.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 }
-function toggleTheme(){
-  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-  const next = cur === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  RAF.saveSettings({ theme: next });
+function renderAvatarHTML(sizePx){
+  const profile = RAF.getProfile();
+  const size = sizePx || 32;
+  if(profile && profile.photo){
+    return `<img src="${profile.photo}" alt="Profile photo" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;display:block;flex-shrink:0;border:1.5px solid var(--border);">`;
+  }
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.4)}px;flex-shrink:0;">${avatarInitials(profile)}</div>`;
+}
+
+/* ---------------- Image crop-to-circle helper ----------------
+   Takes an uploaded File, center-crops it to a square (so the CSS
+   border-radius:50% circle never stretches or off-centers it), resizes
+   it down, and returns a compact JPEG data URL via the callback. */
+function cropImageToSquareDataURL(file, targetSize, callback){
+  targetSize = targetSize || 256;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = targetSize; canvas.height = targetSize;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+      callback(canvas.toDataURL('image/jpeg', 0.88));
+    };
+    img.onerror = () => callback(null);
+    img.src = reader.result;
+  };
+  reader.onerror = () => callback(null);
+  reader.readAsDataURL(file);
+}
+
+/* ---------------- Theme (Light / Dark / System) ----------------
+   RAF.settings.theme stores the user's *preference*: 'light', 'dark' or 'system'.
+   resolveTheme() turns that preference into the actual theme to paint,
+   following the OS setting live when the preference is 'system'. */
+function resolveTheme(){
+  const pref = (RAF.settings && RAF.settings.theme) || 'system';
+  if(pref === 'system'){
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+  return pref;
+}
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', resolveTheme());
+  // keep the sidebar quick-toggle icon and any theme picker in sync
   const btn = document.getElementById('themeToggleBtn');
-  if(btn) btn.innerHTML = next === 'dark' ? ICONS.sun : ICONS.moon;
+  if(btn) btn.innerHTML = resolveTheme() === 'dark' ? ICONS.sun : ICONS.moon;
+  document.querySelectorAll('[data-theme-option]').forEach(opt => {
+    opt.classList.toggle('picked', opt.dataset.themeOption === ((RAF.settings&&RAF.settings.theme)||'system'));
+  });
+}
+function initTheme(){
+  applyTheme();
+  // live-update if the OS theme changes while the user's preference is 'system'
+  if(window.matchMedia){
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = () => { if((RAF.settings.theme||'system') === 'system') applyTheme(); };
+    if(mq.addEventListener) mq.addEventListener('change', handler);
+    else if(mq.addListener) mq.addListener(handler); // older Safari
+  }
+}
+// Sets an explicit theme preference: 'light' | 'dark' | 'system'
+function setTheme(pref){
+  RAF.saveSettings({ theme: pref });
+  applyTheme();
+}
+// Quick-toggle used by the sidebar footer icon: cycles Light -> Dark -> System -> Light
+function toggleTheme(){
+  const order = ['light','dark','system'];
+  const cur = (RAF.settings.theme || 'system');
+  const next = order[(order.indexOf(cur)+1) % order.length];
+  setTheme(next);
+  toast(`Theme: ${next.charAt(0).toUpperCase()+next.slice(1)}`);
 }
 
 /* ---------------- Sidebar ---------------- */
@@ -106,6 +179,7 @@ function renderSidebar(activeId){
   if(!el) return;
   const topics = RAF.all('topics');
   const pinned = topics.filter(t => t.pinned).slice(0,5);
+  const profile = RAF.getProfile();
 
   el.innerHTML = `
     <div class="brand">
@@ -115,6 +189,14 @@ function renderSidebar(activeId){
         <div class="tagline">My Second Brain</div>
       </div>
     </div>
+    ${profile ? `
+    <a class="nav-item" href="settings.html" style="margin-bottom: var(--s-4); padding:8px;">
+      ${renderAvatarHTML(34)}
+      <div style="overflow:hidden;">
+        <div style="font-size:12.5px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(profile.fullName||'')}</div>
+        <div style="font-size:11px; color:var(--text-faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@${escapeHtml(profile.username||'')}</div>
+      </div>
+    </a>` : ''}
     <div style="flex:1; overflow-y:auto;">
       <div class="nav-group">
         ${NAV_ITEMS.map(item => `
@@ -134,7 +216,7 @@ function renderSidebar(activeId){
     </div>
     <div class="sidebar-footer">
       <div class="nav-item" id="themeToggleNavBtn">
-        <span id="themeToggleBtn">${(RAF.settings.theme==='dark')?ICONS.sun:ICONS.moon}</span><span>Toggle theme</span>
+        <span id="themeToggleBtn">${(resolveTheme()==='dark')?ICONS.sun:ICONS.moon}</span><span>Toggle theme</span>
       </div>
       <a class="nav-item" href="settings.html">
         ${ICONS.settings}<span>Settings</span>
@@ -451,11 +533,148 @@ function confirmDialog(message, onYes){
   backdrop.querySelector('#cdYes').addEventListener('click', () => { closeModal(); onYes(); });
 }
 
+/* ---------------- Account menu (profile photo + dropdown) ----------------
+   Appended into the topbar of every page that calls initShell(). Shows the
+   user's avatar; clicking it opens a dropdown with Profile, Settings,
+   Theme, Backup, Export, Import and About — per the account menu spec. */
+function renderAccountMenu(){
+  const topbar = document.querySelector('.topbar');
+  if(!topbar) return;
+
+  // avoid duplicating the menu if this ever runs twice on the same page
+  const existing = document.getElementById('accountMenuWrap');
+  if(existing) existing.remove();
+
+  const wrap = document.createElement('div');
+  wrap.id = 'accountMenuWrap';
+  wrap.style.position = 'relative';
+  wrap.style.marginLeft = 'auto'; // always pins the avatar to the top-right corner, regardless of what else is in this page's topbar
+  wrap.style.paddingLeft = '10px';
+  wrap.style.flexShrink = '0';
+  wrap.innerHTML = `<button class="icon-btn" id="accountMenuBtn" style="width:38px;height:38px;padding:0;" title="Account">${renderAvatarHTML(30)}</button>`;
+  topbar.appendChild(wrap);
+
+  const btn = wrap.querySelector('#accountMenuBtn');
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const openDropdown = document.getElementById('accountDropdown');
+    openDropdown ? closeAccountMenu() : openAccountMenu(wrap);
+  });
+}
+
+function openAccountMenu(wrap){
+  const profile = RAF.getProfile();
+  const curTheme = (RAF.settings && RAF.settings.theme) || 'system';
+  const dd = document.createElement('div');
+  dd.id = 'accountDropdown';
+  dd.className = 'account-dropdown fade-in';
+  dd.innerHTML = `
+    <div class="account-dropdown-head">
+      ${renderAvatarHTML(40)}
+      <div style="overflow:hidden;">
+        <div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(profile?profile.fullName:'Guest')}</div>
+        <div style="font-size:11.5px;color:var(--text-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@${escapeHtml(profile?profile.username:'guest')}</div>
+      </div>
+    </div>
+    <div class="account-dropdown-item" data-go="settings.html">${ICONS.contacts} Profile</div>
+    <div class="account-dropdown-item" data-go="settings.html">${ICONS.settings} Settings</div>
+    <div class="account-dropdown-sep"></div>
+    <div class="account-dropdown-label">Theme</div>
+    <div class="theme-segmented">
+      <span class="seg ${curTheme==='light'?'active':''}" data-theme-pick="light">${ICONS.sun} Light</span>
+      <span class="seg ${curTheme==='dark'?'active':''}" data-theme-pick="dark">${ICONS.moon} Dark</span>
+      <span class="seg ${curTheme==='system'?'active':''}" data-theme-pick="system">System</span>
+    </div>
+    <div class="account-dropdown-sep"></div>
+    <div class="account-dropdown-item" data-go="settings.html">${ICONS.storage} Backup</div>
+    <div class="account-dropdown-item" id="ddExport">${ICONS.download} Export</div>
+    <div class="account-dropdown-item" id="ddImport">${ICONS.upload} Import</div>
+    <div class="account-dropdown-sep"></div>
+    <div class="account-dropdown-item" id="ddAbout">${ICONS.ai} About</div>
+  `;
+  wrap.appendChild(dd);
+
+  dd.querySelectorAll('[data-go]').forEach(item => item.addEventListener('click', () => window.location.href = item.dataset.go));
+  dd.querySelectorAll('[data-theme-pick]').forEach(seg => seg.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setTheme(seg.dataset.themePick);
+    dd.querySelectorAll('[data-theme-pick]').forEach(s=>s.classList.toggle('active', s===seg));
+  }));
+  dd.querySelector('#ddExport').addEventListener('click', () => { exportBackupFile(); closeAccountMenu(); });
+  dd.querySelector('#ddImport').addEventListener('click', () => { closeAccountMenu(); triggerImportBackup(); });
+  dd.querySelector('#ddAbout').addEventListener('click', () => { closeAccountMenu(); openAboutModal(); });
+
+  // close when clicking anywhere outside the dropdown
+  setTimeout(() => document.addEventListener('click', outsideAccountMenuHandler), 0);
+}
+function outsideAccountMenuHandler(e){
+  const dd = document.getElementById('accountDropdown');
+  if(dd && !dd.contains(e.target)) closeAccountMenu();
+}
+function closeAccountMenu(){
+  const dd = document.getElementById('accountDropdown');
+  if(dd) dd.remove();
+  document.removeEventListener('click', outsideAccountMenuHandler);
+}
+
+/* Shared Export/Import used by both the account menu and the Settings page */
+function exportBackupFile(){
+  const data = RAF.exportJSON();
+  const blob = new Blob([data], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `raf-space-backup-${RAF.daysFromNow(0)}.json`;
+  a.click();
+  toast('Backup exported');
+}
+function triggerImportBackup(){
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = '.json';
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    if(!file) return;
+    const html = `<div class="modal-header"><h3>Import Backup?</h3></div>
+      <div class="modal-body"><p style="font-size:13.5px;color:var(--text-secondary);">This replaces everything currently stored in RAF SPACE with the contents of "${escapeHtml(file.name)}".</p></div>
+      <div class="modal-footer"><button class="btn btn-secondary" id="mCancel">Cancel</button><button class="btn btn-primary" id="mConfirm">Import &amp; Replace</button></div>`;
+    const b = openModal(html);
+    b.querySelector('#mCancel').addEventListener('click', closeModal);
+    b.querySelector('#mConfirm').addEventListener('click', () => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if(RAF.importJSON(reader.result)){ toast('Backup imported'); closeModal(); setTimeout(()=>window.location.href='dashboard.html', 500); }
+        else toast('Import failed — invalid file');
+      };
+      reader.readAsText(file);
+    });
+  });
+  input.click();
+}
+function openAboutModal(){
+  const html = `
+    <div class="modal-header"><h3>About RAF SPACE</h3><span class="icon-btn" id="mClose">${ICONS.close}</span></div>
+    <div class="modal-body" style="text-align:center; padding-top: var(--s-2);">
+      <div class="brand-mark" style="width:56px;height:56px;margin:0 auto 14px;">${ICONS.logo}</div>
+      <h3 style="font-size:18px;">RAF SPACE</h3>
+      <p style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">My Second Brain</p>
+      <p style="font-size:13px;color:var(--text-secondary);margin-top:16px;line-height:1.6;">A single offline workspace for notes, planning, media, locations and budgets — everything saved locally on this device, no account or internet required.</p>
+    </div>
+    <div class="modal-footer" style="justify-content:center;"><button class="btn btn-secondary" id="mOk">Close</button></div>`;
+  const b = openModal(html);
+  b.querySelector('#mClose').addEventListener('click', closeModal);
+  b.querySelector('#mOk').addEventListener('click', closeModal);
+}
+
 /* ---------------- Page init bootstrap ---------------- */
 function initShell(activeNav){
+  // first-run guard: every real page requires a profile; onboarding.html creates one and never calls initShell
+  if(!RAF.hasProfile()){
+    window.location.href = 'onboarding.html';
+    return;
+  }
   initTheme();
   renderSidebar(activeNav);
   initMobileNav();
   initSearchOverlay();
   initQuickCaptureFab();
+  renderAccountMenu();
 }

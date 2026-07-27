@@ -25,7 +25,9 @@ const RAF = (function(){
       timeline: [],
       aiNotes: [],
       voiceNotes: [],
-      settings: { theme: 'light', view: 'grid' },
+      profile: null,                 // { photo, fullName, username, bio } — set during onboarding
+      searchHistory: [],             // array of recent search strings, most recent first
+      settings: { theme: 'system', view: 'grid' },
       meta: { createdAt: nowISO(), seeded: false }
     };
   }
@@ -143,12 +145,41 @@ const RAF = (function(){
       .map(l => ({...l, topicName: topicName(l.topicId)}));
     results.links = all('links').filter(l => (l.title||'').toLowerCase().includes(q) || (l.url||'').toLowerCase().includes(q))
       .map(l => ({...l, topicName: topicName(l.topicId)}));
-    results.media = all('media').filter(m => (m.name||'').toLowerCase().includes(q) || (m.caption||'').toLowerCase().includes(q))
-      .map(m => ({...m, topicName: topicName(m.topicId)}));
+    // media is split into three result groups so the Search page can filter them independently
+    const mediaMatches = all('media').filter(m => (m.name||'').toLowerCase().includes(q) || (m.caption||'').toLowerCase().includes(q));
+    results.media = mediaMatches.filter(m => m.type === 'image' || m.type === 'screenshot').map(m => ({...m, topicName: topicName(m.topicId)}));
+    results.videos = mediaMatches.filter(m => m.type === 'video').map(m => ({...m, topicName: topicName(m.topicId)}));
+    results.documents = mediaMatches.filter(m => m.type === 'document').map(m => ({...m, topicName: topicName(m.topicId)}));
     results.budget = all('budgetEntries').filter(b => (b.category||'').toLowerCase().includes(q) || (b.note||'').toLowerCase().includes(q))
       .map(b => ({...b, topicName: topicName(b.topicId)}));
     results.contacts = all('contacts').filter(c => (c.name||'').toLowerCase().includes(q));
     return results;
+  }
+
+  /* ---------------- Recent search history ---------------- */
+  // Stores up to 10 recent search terms (most recent first), deduplicated case-insensitively.
+  function addSearchHistory(term){
+    term = (term||'').trim();
+    if(!term) return;
+    db.searchHistory = db.searchHistory.filter(t => t.toLowerCase() !== term.toLowerCase());
+    db.searchHistory.unshift(term);
+    db.searchHistory = db.searchHistory.slice(0, 10);
+    persist();
+  }
+  function getSearchHistory(){ return db.searchHistory || []; }
+  function clearSearchHistory(){ db.searchHistory = []; persist(); }
+  function removeSearchHistoryItem(term){
+    db.searchHistory = (db.searchHistory||[]).filter(t => t.toLowerCase() !== (term||'').toLowerCase());
+    persist();
+  }
+
+  /* ---------------- User profile (local account, no login) ---------------- */
+  function getProfile(){ return db.profile; }
+  function hasProfile(){ return !!(db.profile && db.profile.username); }
+  function saveProfile(patch){
+    db.profile = Object.assign({}, db.profile, patch);
+    persist();
+    return db.profile;
   }
 
   /* ---------------- Export / Import ---------------- */
@@ -243,6 +274,8 @@ const RAF = (function(){
     all, find, add, update, remove, byTopic,
     createTopic, topicStats, logEvent, globalSearch,
     exportJSON, importJSON, resetAll, storageBytes, seedIfEmpty,
+    addSearchHistory, getSearchHistory, clearSearchHistory, removeSearchHistoryItem,
+    getProfile, hasProfile, saveProfile,
     uid, nowISO, daysFromNow,
     get settings(){ return db.settings; },
     saveSettings(patch){ Object.assign(db.settings, patch); persist(); }

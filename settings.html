@@ -16,44 +16,73 @@
   <div class="main">
     <div class="topbar">
       <span class="icon-btn mobile-nav-toggle" id="mobileNavToggle"></span>
-      <div><div class="page-title">Settings</div><div class="page-sub">Appearance, backup and storage</div></div>
+      <div><div class="page-title">Settings</div><div class="page-sub">Profile, appearance, backup and storage</div></div>
     </div>
 
     <div class="content" style="max-width:680px;">
 
-      <div class="card panel" style="margin-bottom:var(--s-5);">
-        <div class="section-head"><h3>Appearance</h3></div>
-        <div style="display:flex; gap:12px;">
-          <div class="card" id="lightOption" style="flex:1; padding:16px; cursor:pointer; text-align:center;">
-            <div style="font-size:26px;">☀️</div>
-            <div style="font-weight:600; font-size:13px; margin-top:6px;">Light Mode</div>
+      <!-- ===================== PROFILE ===================== -->
+      <div class="card panel" id="profile" style="margin-bottom:var(--s-5);">
+        <div class="section-head"><h3>Profile</h3></div>
+        <div style="display:flex; gap:16px; align-items:center; margin-bottom: var(--s-5);">
+          <div class="photo-circle-lg" id="settingsPhotoCircle" title="Change photo">
+            <span id="settingsPhotoPlaceholder">📷</span>
           </div>
-          <div class="card" id="darkOption" style="flex:1; padding:16px; cursor:pointer; text-align:center;">
-            <div style="font-size:26px;">🌙</div>
-            <div style="font-weight:600; font-size:13px; margin-top:6px;">Dark Mode</div>
+          <input type="file" id="settingsPhotoInput" accept="image/png,image/jpeg,image/jpg,image/webp" style="display:none;">
+          <div>
+            <button class="btn btn-secondary btn-sm" id="changePhotoBtn">Change Photo</button>
+            <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">JPG, PNG or WEBP — auto-cropped to a circle</div>
           </div>
         </div>
+        <div class="field-row">
+          <div class="field"><label>Full Name</label><input type="text" id="settingsFullName"></div>
+          <div class="field"><label>Username</label><input type="text" id="settingsUsername"></div>
+        </div>
+        <div class="field"><label>Bio <span style="color:var(--text-faint); font-weight:500;">(optional)</span></label><textarea id="settingsBio" rows="2"></textarea></div>
+        <button class="btn btn-primary" id="saveProfileBtn">Save Profile</button>
       </div>
 
-      <div class="card panel" style="margin-bottom:var(--s-5);">
+      <!-- ===================== APPEARANCE ===================== -->
+      <div class="card panel" id="appearance" style="margin-bottom:var(--s-5);">
+        <div class="section-head"><h3>Appearance</h3></div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <div class="card theme-option" id="lightOption" data-theme-option="light" style="flex:1; min-width:110px; padding:16px; cursor:pointer; text-align:center;">
+            <div style="font-size:26px;">☀️</div>
+            <div style="font-weight:600; font-size:13px; margin-top:6px;">Light</div>
+          </div>
+          <div class="card theme-option" id="darkOption" data-theme-option="dark" style="flex:1; min-width:110px; padding:16px; cursor:pointer; text-align:center;">
+            <div style="font-size:26px;">🌙</div>
+            <div style="font-weight:600; font-size:13px; margin-top:6px;">Dark</div>
+          </div>
+          <div class="card theme-option" id="systemOption" data-theme-option="system" style="flex:1; min-width:110px; padding:16px; cursor:pointer; text-align:center;">
+            <div style="font-size:26px;">🖥️</div>
+            <div style="font-weight:600; font-size:13px; margin-top:6px;">System</div>
+          </div>
+        </div>
+        <p style="font-size:11.5px; color:var(--text-faint); margin-top:10px;">"System" follows your device's light/dark setting automatically.</p>
+      </div>
+
+      <!-- ===================== STORAGE ===================== -->
+      <div class="card panel" id="storage" style="margin-bottom:var(--s-5);">
         <div class="section-head"><h3>Storage</h3></div>
         <div id="storageInfo"></div>
       </div>
 
-      <div class="card panel" style="margin-bottom:var(--s-5);">
+      <!-- ===================== BACKUP ===================== -->
+      <div class="card panel" id="backup" style="margin-bottom:var(--s-5);">
         <div class="section-head"><h3>Backup &amp; Restore</h3></div>
         <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">RAF SPACE lives entirely in this browser. Export a backup regularly, especially before clearing browser data or switching devices.</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-primary" id="exportBtn">Export Backup (.json)</button>
           <button class="btn btn-secondary" id="importBtn">Import Backup</button>
-          <input type="file" id="importFile" accept=".json" style="display:none;">
         </div>
       </div>
 
-      <div class="card panel" style="border-color:var(--danger);">
-        <div class="section-head"><h3 style="color:var(--danger);">Danger Zone</h3></div>
+      <!-- ===================== DATA MANAGEMENT / DANGER ZONE ===================== -->
+      <div class="card panel" id="data-management" style="border-color:var(--danger);">
+        <div class="section-head"><h3 style="color:var(--danger);">Data Management</h3></div>
         <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">Permanently erase every topic, note, task and file stored in this browser. This cannot be undone — export a backup first.</p>
-        <button class="btn btn-danger" id="resetBtn">Erase Everything</button>
+        <button class="btn btn-danger" id="resetBtn">Reset Website (Erase Everything)</button>
       </div>
 
     </div>

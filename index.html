@@ -41,8 +41,10 @@
 
   <script src="js/storage.js"></script>
   <script>
-    // brief loading pause so first-run seeding completes, then head to the dashboard
-    setTimeout(() => { window.location.href = 'dashboard.html'; }, 1100);
+    // brief loading pause so first-run seeding completes, then route to onboarding (first run) or the dashboard
+    const nextPage = RAF.hasProfile() ? 'dashboard.html' : 'onboarding.html';
+    document.getElementById('enterLink').href = nextPage;
+    setTimeout(() => { window.location.href = nextPage; }, 1100);
   </script>
 </body>
 </html>

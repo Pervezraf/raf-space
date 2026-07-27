@@ -8,21 +8,52 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/responsive.css">
 <style>
+  /* ===================== Compact Spotlight-style search ===================== 
+     Deliberately smaller than a normal page: tighter padding, smaller type,
+     smaller icons — so more results are visible on one screen at once,
+     closer to Apple Spotlight / Raycast / Notion's quick search. */
   .spotlight-input-wrap{
-    display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--border);
-    border-radius: var(--r-lg); padding: 16px 20px; box-shadow: var(--shadow-md); margin-bottom: var(--s-6);
+    display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--border);
+    border-radius: var(--r-md); padding: 10px 14px; box-shadow: var(--shadow-sm); margin-bottom: var(--s-4);
   }
-  .spotlight-input-wrap svg{ width:22px;height:22px; color:var(--text-faint); flex-shrink:0; }
-  #spotlightInput{ border:none; font-size:19px; font-weight:600; padding:0; background:transparent; }
+  .spotlight-input-wrap svg{ width:17px;height:17px; color:var(--text-faint); flex-shrink:0; }
+  #spotlightInput{ border:none; font-size:14.5px; font-weight:600; padding:0; background:transparent; flex:1; }
   #spotlightInput:focus{ box-shadow:none; }
-  .result-group{ margin-bottom: var(--s-6); }
-  .result-group h4{ font-size:12px; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-faint); margin-bottom:10px; display:flex; align-items:center; gap:6px; }
-  .result-row{ display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius: var(--r-sm); cursor:pointer; transition: background .12s; }
+  #spotlightClear{ display:none; }
+
+  /* Filter chips — compact, multi-select, toggle which result groups show */
+  .filter-chip-row{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom: var(--s-5); }
+  .filter-chip{
+    display:flex; align-items:center; gap:5px; padding:5px 11px; border-radius: var(--r-full);
+    font-size:11.5px; font-weight:600; background:var(--card); border:1px solid var(--border);
+    color:var(--text-secondary); cursor:pointer; transition: all var(--dur-fast) var(--ease);
+  }
+  .filter-chip svg{ width:12px; height:12px; }
+  .filter-chip.active{ background: var(--primary); border-color: var(--primary); color:#fff; }
+
+  /* Compact result rows — smaller than the rest of the app's cards on purpose */
+  .result-group{ margin-bottom: var(--s-5); }
+  .result-group h4{ font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-faint); margin-bottom:6px; display:flex; align-items:center; gap:5px; }
+  .result-group h4 svg{ width:12px; height:12px; }
+  .result-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:4px; }
+  .result-row{ display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius: var(--r-sm); cursor:pointer; transition: background .12s; }
   .result-row:hover{ background: var(--primary-50); }
-  .result-row .ic{ width:34px;height:34px;border-radius:9px;background:var(--primary-100);color:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+  .result-row .ic{ width:26px;height:26px;border-radius:7px;background:var(--primary-100);color:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0; font-size:12px; }
+  .result-row .ic svg{ width:13px;height:13px; }
   .result-row .txt{ flex:1; min-width:0; }
-  .result-row .title{ font-size:13.5px; font-weight:600; }
-  .result-row .sub{ font-size:11.5px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .result-row .title{ font-size:12.5px; font-weight:600; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .result-row .sub{ font-size:10.5px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .result-row .chev{ width:13px;height:13px; color:var(--text-faint); flex-shrink:0; }
+
+  /* Recent searches */
+  .recent-row{ display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius: var(--r-sm); cursor:pointer; }
+  .recent-row:hover{ background: var(--primary-50); }
+  .recent-row svg{ width:14px;height:14px; color:var(--text-faint); flex-shrink:0; }
+  .recent-row span{ font-size:12.5px; font-weight:500; flex:1; }
+  .recent-row .remove-recent{ opacity:0; }
+  .recent-row:hover .remove-recent{ opacity:1; }
+
+  @media (max-width: 620px){ .result-grid{ grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -33,14 +64,19 @@
   <div class="main">
     <div class="topbar">
       <span class="icon-btn mobile-nav-toggle" id="mobileNavToggle"></span>
-      <div><div class="page-title">Search</div><div class="page-sub">Search notes, tasks, media, links, locations, budget &amp; more</div></div>
+      <div><div class="page-title">Search</div><div class="page-sub">Topics, notes, planner, links, media, videos &amp; locations</div></div>
     </div>
 
     <div class="content" style="max-width:760px;">
       <div class="spotlight-input-wrap">
         <span id="searchIconBig"></span>
         <input type="text" id="spotlightInput" placeholder="Search everything in RAF SPACE..." autofocus>
+        <span class="icon-btn btn-sm" id="spotlightClear" title="Clear">✕</span>
       </div>
+
+      <!-- Filter chips: multi-select, toggles which categories of results are shown -->
+      <div class="filter-chip-row" id="filterChipRow"></div>
+
       <div id="searchResults"></div>
     </div>
   </div>

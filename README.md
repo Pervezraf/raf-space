@@ -12,18 +12,21 @@ Just open `index.html` in a browser. (Some browsers restrict microphone access o
 4. GitHub will give you a URL like `https://yourusername.github.io/raf-space/` — open it on your phone or desktop.
 
 ## What's inside
-- `index.html` — splash screen, then loads the Dashboard
+- `index.html` — splash screen, then routes first-time visitors to onboarding or returning visitors to the Dashboard
+- `onboarding.html` — first-run screen: profile photo, full name, username, bio (local account, no login)
 - `dashboard.html` — widgets: quick capture, tasks, pinned topics, calendar, notes, storage, activity
 - `topics.html` — every workspace ("Topic"), grid/list, tags, pinned/favorites
 - `topic.html` — a single Topic workspace: Notes, Planner, Locations, Media, Links, Voice Notes, Budget, Contacts, Timeline, AI Notes, Documents
 - `planner.html` — Agenda / Kanban / All-tasks views across every topic
 - `calendar.html` — month grid and agenda view of every due date
 - `media.html` — every image, screenshot, video and document in one searchable library
-- `search.html` — Spotlight-style search across everything (⌘K / Ctrl+K from any page)
-- `settings.html` — light/dark mode, backup export/import, storage usage, reset
+- `search.html` — compact, Spotlight/Raycast-style search with category filters and recent searches (⌘K / Ctrl+K from any page)
+- `settings.html` — Profile editing, Light/Dark/System appearance, backup export/import, storage usage, reset
+
+The profile photo, name and username appear live in the sidebar and in the account menu (click your avatar in the top-right corner of any page) — editing them in Settings updates every page instantly, since it's all read from the same local profile record.
 
 ## Data & backups
-Everything lives in `localStorage` under the key `rafspace_db_v1`, scoped to the browser and device you're using — nothing syncs between devices automatically. Go to **Settings → Export Backup** regularly, and especially before clearing browser data, switching browsers, or moving to a new phone. **Import Backup** restores from that same file.
+Everything lives in `localStorage` under the key `rafspace_db_v1`, scoped to the browser and device you're using — nothing syncs between devices automatically. Go to **Settings → Backup** (or the account menu's Export/Import) regularly, and especially before clearing browser data, switching browsers, or moving to a new phone.
 
 ## Notes on browser permissions
 Voice recording uses the Web `MediaRecorder`/`getUserMedia` APIs, which most mobile browsers only allow on `https://` pages (not local `file://`) — this works once hosted on GitHub Pages, or over `https://localhost` in local dev.
