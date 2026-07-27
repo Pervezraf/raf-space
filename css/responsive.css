@@ -1,0 +1,15 @@
+/* Extra fine-grained responsive tweaks beyond the base breakpoints in style.css */
+@media (max-width: 620px){
+  .page-title{ font-size:17px; }
+  .stat-value{ font-size:21px; }
+  .modal{ max-width:100%; border-radius: var(--r-md) var(--r-md) 0 0; }
+  .kanban{ grid-template-columns: minmax(220px,1fr); }
+  .budget-summary{ grid-template-columns:1fr; }
+  .topic-hero{ flex-direction:column; }
+  .topic-hero .actions{ width:100%; }
+  .calendar-month .cell{ min-height:70px; padding:5px; }
+  .content{ padding: var(--s-3); }
+}
+@media (min-width: 621px) and (max-width: 900px){
+  .grid-4{ grid-template-columns: repeat(2,1fr); }
+}

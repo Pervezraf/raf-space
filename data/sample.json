@@ -1,0 +1,17 @@
+{
+  "_comment": "This file documents the RAF SPACE data schema for reference. The live app stores its actual data in the browser's localStorage under the key 'rafspace_db_v1' — nothing here is loaded automatically. Use Settings → Export Backup to generate a real snapshot of your data in this same shape.",
+  "topics": [
+    { "id": "topic_example", "name": "Example Topic", "icon": "📁", "color": "#4F46E5", "description": "", "tags": [], "pinned": false, "favorite": false, "createdAt": "", "updatedAt": "" }
+  ],
+  "notes": [],
+  "tasks": [],
+  "locations": [],
+  "media": [],
+  "links": [],
+  "budgetEntries": [],
+  "contacts": [],
+  "timeline": [],
+  "aiNotes": [],
+  "voiceNotes": [],
+  "settings": { "theme": "light", "view": "grid" }
+}
