@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Topics — RAF SPACE</title>
+<meta name="theme-color" content="#4F46E5">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/planner.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="overlay-scrim" id="overlayScrim"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="icon-btn mobile-nav-toggle" id="mobileNavToggle"></span>
+      <div>
+        <div class="page-title">Topics</div>
+        <div class="page-sub" id="topicCountSub"></div>
+      </div>
+      <div class="search-trigger" id="searchTrigger"><span id="searchIcon"></span><span>Search everything...</span><span class="kbd">⌘K</span></div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="newTopicBtn"><span id="icPlus"></span> New Topic</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:var(--s-5); flex-wrap:wrap;">
+        <input type="text" id="topicSearch" placeholder="Filter topics by name or tag..." style="max-width:280px;">
+        <select id="sortSelect" style="width:auto;">
+          <option value="recent">Recently updated</option>
+          <option value="name">Name A–Z</option>
+          <option value="created">Newest first</option>
+        </select>
+        <div class="planner-modes" style="margin-left:auto;">
+          <span class="mode-btn active" data-filter="all">All</span>
+          <span class="mode-btn" data-filter="pinned">Pinned</span>
+          <span class="mode-btn" data-filter="favorite">Favorites</span>
+          <span class="mode-btn" data-filter="recent">Recently Opened</span>
+        </div>
+        <div style="display:flex; gap:4px; background:var(--border-soft); padding:4px; border-radius:var(--r-md);">
+          <span class="icon-btn view-btn active" data-view="grid" title="Grid view">▦</span>
+          <span class="icon-btn view-btn" data-view="list" title="List view">☰</span>
+        </div>
+      </div>
+
+      <div id="tagFilterRow" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: var(--s-6);"></div>
+
+      <div id="topicsContainer" class="grid grid-3 stagger"></div>
+    </div>
+  </div>
+</div>
+
+<div class="fab" id="quickCaptureFab" title="Quick Capture"></div>
+
+<script src="js/storage.js"></script>
+<script src="js/app.js"></script>
+<script src="js/topics.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Media Library — RAF SPACE</title>
+<meta name="theme-color" content="#4F46E5">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/topic.css">
+<link rel="stylesheet" href="css/media.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="overlay-scrim" id="overlayScrim"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="icon-btn mobile-nav-toggle" id="mobileNavToggle"></span>
+      <div><div class="page-title">Media Library</div><div class="page-sub" id="mediaSub"></div></div>
+      <div class="search-trigger" id="searchTrigger"><span id="searchIcon"></span><span>Search everything...</span><span class="kbd">⌘K</span></div>
+    </div>
+
+    <div class="content">
+      <div class="media-filter-bar" style="margin-bottom: var(--s-6);">
+        <span class="media-filter-chip active" data-type="">All <span class="n" id="cAll"></span></span>
+        <span class="media-filter-chip" data-type="image">🖼 Images <span class="n" id="cImage"></span></span>
+        <span class="media-filter-chip" data-type="screenshot">📷 Screenshots <span class="n" id="cScreenshot"></span></span>
+        <span class="media-filter-chip" data-type="video">🎥 Videos <span class="n" id="cVideo"></span></span>
+        <span class="media-filter-chip" data-type="document">📄 Documents <span class="n" id="cDocument"></span></span>
+        <input type="text" id="mediaSearch" placeholder="Search media..." style="max-width:220px; margin-left:auto;">
+      </div>
+      <div class="media-grid" id="mediaGrid"></div>
+    </div>
+  </div>
+</div>
+<div class="fab" id="quickCaptureFab" title="Quick Capture"></div>
+<div class="lightbox" id="lightbox"><span class="lb-close" id="lbClose"></span><div id="lbInner"></div></div>
+
+<script src="js/storage.js"></script>
+<script src="js/app.js"></script>
+<script src="js/media.js"></script>
+</body>
+</html>

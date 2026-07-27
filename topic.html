@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Topic — RAF SPACE</title>
+<meta name="theme-color" content="#4F46E5">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/topic.css">
+<link rel="stylesheet" href="css/planner.css">
+<link rel="stylesheet" href="css/media.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="overlay-scrim" id="overlayScrim"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="icon-btn mobile-nav-toggle" id="mobileNavToggle"></span>
+      <a href="topics.html" class="btn btn-ghost btn-sm" id="backBtn">← Topics</a>
+      <div class="search-trigger" id="searchTrigger"><span id="searchIcon"></span><span>Search everything...</span><span class="kbd">⌘K</span></div>
+      <div class="topbar-actions">
+        <span class="icon-btn" id="favBtn" title="Toggle favorite"></span>
+        <span class="icon-btn" id="pinBtnTop" title="Toggle pin"></span>
+        <button class="btn btn-secondary btn-sm" id="topicSettingsBtn">Edit</button>
+        <button class="btn btn-danger btn-sm" id="deleteTopicBtn">Delete</button>
+      </div>
+    </div>
+
+    <div class="content" id="notFoundState" style="display:none;">
+      <div class="empty-state">
+        <div class="icon">📁</div><h4>Topic not found</h4><p>It may have been deleted.</p>
+        <a class="btn btn-primary" style="margin-top:14px;" href="topics.html">Back to Topics</a>
+      </div>
+    </div>
+
+    <div class="content" id="topicRoot" style="display:none;">
+      <div class="topic-hero">
+        <div class="icon-box" id="heroIcon"></div>
+        <div class="info">
+          <h1 id="heroName"></h1>
+          <div class="desc" id="heroDesc"></div>
+          <div class="tags-row" id="heroTags"></div>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabBar"></div>
+      <div id="tabContent" style="padding-top: var(--s-6);"></div>
+    </div>
+  </div>
+</div>
+
+<div class="fab" id="quickCaptureFab" title="Quick Capture"></div>
+<div class="lightbox" id="lightbox"><span class="lb-close" id="lbClose"></span><div id="lbInner"></div></div>
+
+<script src="js/storage.js"></script>
+<script src="js/app.js"></script>
+<script src="js/topic.js"></script>
+</body>
+</html>

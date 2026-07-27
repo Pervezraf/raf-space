@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Planner — RAF SPACE</title>
+<meta name="theme-color" content="#4F46E5">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/planner.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="overlay-scrim" id="overlayScrim"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="icon-btn mobile-nav-toggle" id="mobileNavToggle"></span>
+      <div><div class="page-title">Planner</div><div class="page-sub" id="plannerSub"></div></div>
+      <div class="search-trigger" id="searchTrigger"><span id="searchIcon"></span><span>Search everything...</span><span class="kbd">⌘K</span></div>
+      <div class="topbar-actions"><button class="btn btn-primary" id="addTaskBtn"><span id="icPlus"></span> New Task</button></div>
+    </div>
+
+    <div class="content">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom: var(--s-6); flex-wrap:wrap;">
+        <div class="planner-modes" id="viewModes">
+          <span class="mode-btn active" data-mode="agenda">Agenda</span>
+          <span class="mode-btn" data-mode="kanban">Kanban</span>
+          <span class="mode-btn" data-mode="list">All Tasks</span>
+        </div>
+        <select id="filterTopic" style="width:auto; margin-left:auto;"><option value="">All Topics</option></select>
+        <select id="filterPriority" style="width:auto;"><option value="">All Priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+      </div>
+      <div id="plannerBody"></div>
+    </div>
+  </div>
+</div>
+<div class="fab" id="quickCaptureFab" title="Quick Capture"></div>
+
+<script src="js/storage.js"></script>
+<script src="js/app.js"></script>
+<script src="js/planner.js"></script>
+</body>
+</html>
