@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#4F46E5">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/planner.css">
 <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -59,9 +60,16 @@
 
         <div style="display:flex; flex-direction:column; gap: var(--s-6);">
 
+          <div class="card panel" id="profileWidget"></div>
+
           <div class="card panel">
             <div class="section-head"><h3>Calendar</h3><a class="link" href="calendar.html">Full view →</a></div>
             <div class="mini-calendar" id="miniCalendar"></div>
+          </div>
+
+          <div class="card panel">
+            <div class="section-head"><h3>Upcoming Reminders</h3></div>
+            <div id="upcomingReminders"></div>
           </div>
 
           <div class="card panel">
@@ -87,8 +95,11 @@
 
 <div class="fab" id="quickCaptureFab" title="Quick Capture"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/supabase-client.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/app.js"></script>
+<script src="js/notifications.js"></script>
 <script src="js/dashboard.js"></script>
 </body>
 </html>

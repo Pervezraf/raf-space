@@ -1,6 +1,6 @@
 /* RAF SPACE — dashboard.js */
-(function(){
-  initShell('dashboard');
+(async function(){
+  const ok = await initShell('dashboard'); if(!ok) return;
 
   document.getElementById('mobileNavToggle').innerHTML = ICONS.menu;
   document.getElementById('icTopics').innerHTML = ICONS.plus + ' New Topic';
@@ -11,15 +11,49 @@
   window.onQuickCaptureDone = renderAll;
 
   function renderAll(){
+    renderProfileWidget();
     renderQuickCaptureRow();
     renderStats();
     renderUpcomingTasks();
+    renderUpcomingReminders();
     renderPinnedTopics();
     renderRecentMedia();
     renderMiniCalendar();
     renderRecentNotes();
     renderStorage();
     renderActivity();
+  }
+
+  function renderProfileWidget(){
+    const profile = RAF.getProfile() || {};
+    document.getElementById('profileWidget').innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px;">
+        ${renderAvatarHTML(46)}
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:14px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(profile.fullName||'')}</div>
+          <div style="font-size:12px; color:var(--text-faint);">@${escapeHtml(profile.username||'')}</div>
+        </div>
+        <a href="settings.html" class="icon-btn">${ICONS.settings}</a>
+      </div>
+      ${profile.bio ? `<div style="font-size:12.5px; color:var(--text-secondary); margin-top:10px; line-height:1.5;">${escapeHtml(profile.bio)}</div>` : ''}`;
+  }
+
+  function renderUpcomingReminders(){
+    const reminders = RAF.all('reminders')
+      .filter(r => !r.notified)
+      .sort((a,b) => `${a.date||'9999'}T${a.time||'99:99'}`.localeCompare(`${b.date||'9999'}T${b.time||'99:99'}`))
+      .slice(0,5);
+    const el = document.getElementById('upcomingReminders');
+    if(!reminders.length){ el.innerHTML = emptyState('reminder','No reminders set','Use Quick Capture → Reminder to get notified.'); return; }
+    el.innerHTML = reminders.map(r => {
+      const topic = RAF.find('topics', r.topicId);
+      return `<div class="task-row">
+        <span class="priority-dot priority-${r.priority||'medium'}"></span>
+        <span class="title">${escapeHtml(r.title)}</span>
+        <span class="badge badge-neutral">${r.date?formatDate(r.date):'No date'}${r.time?' · '+r.time:''}</span>
+        ${topic?`<a class="topic-chip" href="topic.html?id=${topic.id}">${topic.icon} ${escapeHtml(topic.name)}</a>`:''}
+      </div>`;
+    }).join('');
   }
 
   function renderQuickCaptureRow(){
@@ -147,11 +181,9 @@
   function renderStorage(){
     const bytes = RAF.storageBytes();
     const kb = (bytes/1024).toFixed(1);
-    const pct = Math.min(100, Math.round((bytes/(5*1024*1024))*100));
     const media = RAF.all('media').length, notes = RAF.all('notes').length, other = RAF.all('tasks').length + RAF.all('locations').length + RAF.all('links').length;
     document.getElementById('storageBar').innerHTML = `
-      <div class="progress"><div style="width:${pct}%;"></div></div>
-      <div style="font-size:12px;color:var(--text-secondary);">${kb} KB used locally (browser storage) · ${pct}% of a ~5MB budget</div>
+      <div style="font-size:12px;color:var(--text-secondary);">Synced to your account · roughly ${kb} KB</div>
       <div class="storage-legend">
         <span class="item"><span class="sw" style="background:var(--primary);"></span>Media: ${media}</span>
         <span class="item"><span class="sw" style="background:var(--info);"></span>Notes: ${notes}</span>
@@ -173,5 +205,6 @@
     return `<div class="empty-state"><div class="icon">${ICONS[icon]}</div><h4>${title}</h4><p>${desc}</p></div>`;
   }
 
+  RAF.onChange(renderAll); // live-refresh this page when another device/tab changes data
   renderAll();
 })();

@@ -39,12 +39,16 @@
     <a class="enter-link" href="dashboard.html" id="enterLink">Enter your space →</a>
   </div>
 
-  <script src="js/storage.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="js/supabase-client.js"></script>
   <script>
-    // brief loading pause so first-run seeding completes, then route to onboarding (first run) or the dashboard
-    const nextPage = RAF.hasProfile() ? 'dashboard.html' : 'onboarding.html';
-    document.getElementById('enterLink').href = nextPage;
-    setTimeout(() => { window.location.href = nextPage; }, 1100);
+    // brief loading pause for a smooth splash, then route to the dashboard (already logged in) or login
+    (async () => {
+      const user = await authGetUser();
+      const nextPage = user ? 'dashboard.html' : 'login.html';
+      document.getElementById('enterLink').href = nextPage;
+      setTimeout(() => { window.location.href = nextPage; }, 1100);
+    })();
   </script>
 </body>
 </html>

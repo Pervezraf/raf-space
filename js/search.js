@@ -3,8 +3,8 @@
    Instant, filterable, Spotlight-style search across everything,
    plus a persisted "recent searches" list.
    ============================================================ */
-(function(){
-  initShell('search');
+(async function(){
+  const ok = await initShell('search'); if(!ok) return;
   document.getElementById('mobileNavToggle').innerHTML = ICONS.menu;
   document.getElementById('searchIconBig').innerHTML = ICONS.search;
   document.getElementById('spotlightClear').innerHTML = ICONS.close;
@@ -51,6 +51,7 @@
   const q = new URLSearchParams(window.location.search).get('q');
   if(q) input.value = q;
   clearBtn.style.display = input.value ? 'flex' : 'none';
+  RAF.onChange(() => render(input.value)); // live-refresh results when another device/tab changes data
   render(input.value);
 
   /* ---- Render either live results or the Recent Searches / browse screen ---- */

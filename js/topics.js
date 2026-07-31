@@ -1,6 +1,6 @@
 /* RAF SPACE — topics.js */
-(function(){
-  initShell('topics');
+(async function(){
+  const ok = await initShell('topics'); if(!ok) return;
   document.getElementById('mobileNavToggle').innerHTML = ICONS.menu;
   document.getElementById('icPlus').innerHTML = ICONS.plus;
   document.getElementById('searchIcon').innerHTML = ICONS.search;
@@ -161,5 +161,6 @@
     });
   }
 
+  RAF.onChange(render); // live-refresh this page when another device/tab changes data
   render();
 })();

@@ -16,7 +16,7 @@
   <div class="main">
     <div class="topbar">
       <span class="icon-btn mobile-nav-toggle" id="mobileNavToggle"></span>
-      <div><div class="page-title">Settings</div><div class="page-sub">Profile, appearance, backup and storage</div></div>
+      <div><div class="page-title">Settings</div><div class="page-sub">Profile, account, notifications, appearance, backup &amp; privacy</div></div>
     </div>
 
     <div class="content" style="max-width:680px;">
@@ -31,7 +31,7 @@
           <input type="file" id="settingsPhotoInput" accept="image/png,image/jpeg,image/jpg,image/webp" style="display:none;">
           <div>
             <button class="btn btn-secondary btn-sm" id="changePhotoBtn">Change Photo</button>
-            <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">JPG, PNG or WEBP — auto-cropped to a circle</div>
+            <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">JPG, PNG or WEBP — drag &amp; zoom to crop</div>
           </div>
         </div>
         <div class="field-row">
@@ -40,6 +40,36 @@
         </div>
         <div class="field"><label>Bio <span style="color:var(--text-faint); font-weight:500;">(optional)</span></label><textarea id="settingsBio" rows="2"></textarea></div>
         <button class="btn btn-primary" id="saveProfileBtn">Save Profile</button>
+      </div>
+
+      <!-- ===================== ACCOUNT (email + password) ===================== -->
+      <div class="card panel" id="account" style="margin-bottom:var(--s-5);">
+        <div class="section-head"><h3>Account</h3></div>
+
+        <div class="field"><label>Email</label><input type="email" id="settingsEmail"></div>
+        <button class="btn btn-secondary btn-sm" id="saveEmailBtn" style="margin-bottom: var(--s-5);">Update Email</button>
+        <p style="font-size:11px;color:var(--text-faint);margin:-10px 0 var(--s-5);">Changing your email sends a confirmation link to the new address.</p>
+
+        <div class="divider"></div>
+
+        <div class="field-row">
+          <div class="field"><label>New Password</label><input type="password" id="newPassword" placeholder="At least 8 characters" autocomplete="new-password"></div>
+          <div class="field"><label>Confirm New Password</label><input type="password" id="confirmNewPassword" placeholder="Repeat password" autocomplete="new-password"></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="changePasswordBtn">Change Password</button>
+      </div>
+
+      <!-- ===================== NOTIFICATIONS ===================== -->
+      <div class="card panel" id="notifications" style="margin-bottom:var(--s-5);">
+        <div class="section-head"><h3>Notifications</h3></div>
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-size:13.5px; font-weight:600;">Browser Reminders</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;" id="notifStatusText">Checking permission…</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="enableNotifBtn">Enable</button>
+        </div>
+        <p style="font-size:11px; color:var(--text-faint); margin-top:10px;">Reminders fire as browser notifications (with a sound) whenever a RAF SPACE tab is open — no email required.</p>
       </div>
 
       <!-- ===================== APPEARANCE ===================== -->
@@ -68,29 +98,40 @@
         <div id="storageInfo"></div>
       </div>
 
-      <!-- ===================== BACKUP ===================== -->
+      <!-- ===================== BACKUP (Import / Export) ===================== -->
       <div class="card panel" id="backup" style="margin-bottom:var(--s-5);">
-        <div class="section-head"><h3>Backup &amp; Restore</h3></div>
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">RAF SPACE lives entirely in this browser. Export a backup regularly, especially before clearing browser data or switching devices.</p>
+        <div class="section-head"><h3>Backup</h3></div>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">Your data already lives safely in the cloud and syncs across devices automatically — Export is for an extra local copy, Import restores from one.</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-primary" id="exportBtn">Export Backup (.json)</button>
           <button class="btn btn-secondary" id="importBtn">Import Backup</button>
         </div>
       </div>
 
-      <!-- ===================== DATA MANAGEMENT / DANGER ZONE ===================== -->
-      <div class="card panel" id="data-management" style="border-color:var(--danger);">
-        <div class="section-head"><h3 style="color:var(--danger);">Data Management</h3></div>
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">Permanently erase every topic, note, task and file stored in this browser. This cannot be undone — export a backup first.</p>
-        <button class="btn btn-danger" id="resetBtn">Reset Website (Erase Everything)</button>
+      <!-- ===================== PRIVACY ===================== -->
+      <div class="card panel" id="privacy" style="margin-bottom:var(--s-5);">
+        <div class="section-head"><h3>Privacy</h3></div>
+        <p style="font-size:13px; color:var(--text-secondary); line-height:1.6;">
+          Every table in RAF SPACE is protected by Postgres Row Level Security — your topics, notes, planner, media, links, budget, contacts and reminders are readable and writable only by your account. No other signed-in user can ever see your data, and it's enforced by the database itself, not just the app's code.
+        </p>
+      </div>
+
+      <!-- ===================== RESET WEBSITE ===================== -->
+      <div class="card panel" id="reset-website" style="border-color:var(--danger);">
+        <div class="section-head"><h3 style="color:var(--danger);">Reset Website</h3></div>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">Permanently erase every topic, note, task, reminder and file in your account. Your login itself is kept — this only clears your data. This cannot be undone; export a backup first.</p>
+        <button class="btn btn-danger" id="resetBtn">Erase All My Data</button>
       </div>
 
     </div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/supabase-client.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/app.js"></script>
+<script src="js/notifications.js"></script>
 <script src="js/settings.js"></script>
 </body>
 </html>

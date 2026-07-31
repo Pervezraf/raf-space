@@ -103,7 +103,95 @@ function renderAvatarHTML(sizePx){
   return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.4)}px;flex-shrink:0;">${avatarInitials(profile)}</div>`;
 }
 
-/* ---------------- Image crop-to-circle helper ----------------
+/* ---------------- Interactive photo cropper (drag to pan, slider to zoom) ----------------
+   Opens a modal with a fixed square viewport. The chosen file is drawn onto a
+   canvas the same size as the viewport, so whatever is visible IS the crop —
+   no extra math needed on save, just canvas.toBlob(). Forces a perfect 1:1
+   square, which is what gets displayed as a circle everywhere in the app. */
+function openImageCropper(file, onCropped){
+  const VIEW = 260; // viewport / output size in CSS px (canvas is rendered at devicePixelRatio for sharpness)
+  const dpr = window.devicePixelRatio || 1;
+  const html = `
+    <div class="modal-header"><h3>Crop Photo</h3><span class="icon-btn" id="mClose">${ICONS.close}</span></div>
+    <div class="modal-body" style="display:flex; flex-direction:column; align-items:center; gap:16px;">
+      <div style="position:relative; width:${VIEW}px; height:${VIEW}px; border-radius:50%; overflow:hidden; box-shadow:0 0 0 3px var(--border), 0 8px 24px rgba(0,0,0,0.15); cursor:grab; touch-action:none;" id="cropViewport">
+        <canvas id="cropCanvas" width="${VIEW*dpr}" height="${VIEW*dpr}" style="width:${VIEW}px;height:${VIEW}px; display:block;"></canvas>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; width:100%; max-width:320px;">
+        <span style="font-size:12px; color:var(--text-faint);">🔍</span>
+        <input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1" style="flex:1;">
+        <span style="font-size:14px;">🔍</span>
+      </div>
+      <p style="font-size:11.5px; color:var(--text-faint);">Drag to reposition · use the slider to zoom</p>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" id="mCancel">Cancel</button><button class="btn btn-primary" id="cropSave">Use Photo</button></div>`;
+  const backdrop = openModal(html);
+  backdrop.querySelector('#mClose').addEventListener('click', closeModal);
+  backdrop.querySelector('#mCancel').addEventListener('click', closeModal);
+
+  const canvas = backdrop.querySelector('#cropCanvas');
+  const ctx = canvas.getContext('2d');
+  const viewport = backdrop.querySelector('#cropViewport');
+  const zoomSlider = backdrop.querySelector('#cropZoom');
+
+  const img = new Image();
+  const reader = new FileReader();
+  let state = { scale:1, offsetX:0, offsetY:0, baseScale:1 };
+
+  reader.onload = () => { img.src = reader.result; };
+  img.onload = () => {
+    // baseScale: smallest scale that fully covers the square viewport (a "cover" fit)
+    state.baseScale = Math.max(VIEW/img.width, VIEW/img.height);
+    state.offsetX = 0; state.offsetY = 0; state.scale = 1;
+    draw();
+  };
+  reader.readAsDataURL(file);
+
+  function clampOffsets(){
+    const drawnW = img.width * state.baseScale * state.scale;
+    const drawnH = img.height * state.baseScale * state.scale;
+    const maxX = Math.max(0, (drawnW - VIEW) / 2);
+    const maxY = Math.max(0, (drawnH - VIEW) / 2);
+    state.offsetX = Math.min(maxX, Math.max(-maxX, state.offsetX));
+    state.offsetY = Math.min(maxY, Math.max(-maxY, state.offsetY));
+  }
+  function draw(){
+    if(!img.complete || !img.naturalWidth) return;
+    clampOffsets();
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0,0,VIEW,VIEW);
+    const drawnW = img.width * state.baseScale * state.scale;
+    const drawnH = img.height * state.baseScale * state.scale;
+    const x = (VIEW - drawnW)/2 + state.offsetX;
+    const y = (VIEW - drawnH)/2 + state.offsetY;
+    ctx.drawImage(img, x, y, drawnW, drawnH);
+    ctx.restore();
+  }
+
+  zoomSlider.addEventListener('input', () => { state.scale = Number(zoomSlider.value); draw(); });
+
+  // drag to pan — pointer events cover mouse + touch + pen in one API
+  let dragging = false, startX=0, startY=0, startOffX=0, startOffY=0;
+  viewport.addEventListener('pointerdown', (e) => {
+    dragging = true; viewport.style.cursor = 'grabbing';
+    startX = e.clientX; startY = e.clientY; startOffX = state.offsetX; startOffY = state.offsetY;
+    viewport.setPointerCapture(e.pointerId);
+  });
+  viewport.addEventListener('pointermove', (e) => {
+    if(!dragging) return;
+    state.offsetX = startOffX + (e.clientX - startX);
+    state.offsetY = startOffY + (e.clientY - startY);
+    draw();
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(evt => viewport.addEventListener(evt, () => { dragging=false; viewport.style.cursor='grab'; }));
+
+  backdrop.querySelector('#cropSave').addEventListener('click', () => {
+    canvas.toBlob((blob) => { closeModal(); onCropped(blob); }, 'image/jpeg', 0.9);
+  });
+}
+
+/* ---------------- Simple (non-interactive) crop-to-circle helper ----------------
    Takes an uploaded File, center-crops it to a square (so the CSS
    border-radius:50% circle never stretches or off-centers it), resizes
    it down, and returns a compact JPEG data URL via the callback. */
@@ -369,6 +457,10 @@ function openQuickCaptureForm(type, onDone, defaultTopicId){
           <div class="field"><label>Date</label><input type="date" id="qcDue"></div>
           <div class="field"><label>Time</label><input type="time" id="qcTime"></div>
         </div>
+        <div class="field-row">
+          <div class="field"><label>Priority</label><select id="qcPriority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
+          <div class="field"><label>Repeat</label><select id="qcRepeat"><option value="">Never</option><option value="Daily">Daily</option><option value="Weekly">Weekly</option><option value="Monthly">Monthly</option></select></div>
+        </div>
       </div>
       <div class="modal-footer"><button class="btn btn-secondary" id="mCancel">Cancel</button><button class="btn btn-primary" id="qcSave">Save Reminder</button></div>`,
   };
@@ -409,9 +501,7 @@ function openQuickCaptureForm(type, onDone, defaultTopicId){
             const blob = new Blob(chunks, { type:'audio/webm' });
             audioUrl = URL.createObjectURL(blob);
             preview.src = audioUrl; preview.style.display='block';
-            const reader = new FileReader();
-            reader.onload = () => { preview.dataset.b64 = reader.result; };
-            reader.readAsDataURL(blob);
+            preview.dataset.blobUrl = audioUrl;
           };
           mediaRecorder.start();
           recording = true; recBtn.textContent = '⏹ Stop Recording'; recStatus.textContent = 'Recording…';
@@ -424,19 +514,22 @@ function openQuickCaptureForm(type, onDone, defaultTopicId){
     });
   }
 
-  backdrop.querySelector('#qcSave').addEventListener('click', () => {
+  const saveBtn = backdrop.querySelector('#qcSave');
+  saveBtn.addEventListener('click', async () => {
     const topicId = backdrop.querySelector('#qcTopic') ? backdrop.querySelector('#qcTopic').value : defaultTopicId;
     if(!topicId){ toast('Create a topic first'); return; }
     const titleEl = backdrop.querySelector('#qcTitle');
     const title = titleEl ? titleEl.value.trim() : '';
 
-    const finish = (collection, obj, msg) => {
+    const finish = (collection, obj, msg, skipTimeline) => {
       RAF.add(collection, obj);
-      RAF.logEvent(topicId, type, msg);
+      if(!skipTimeline) RAF.logEvent(topicId, type, msg);
       toast(msg);
       closeModal();
       if(onDone) onDone(type, topicId);
     };
+    // Shows a spinner-ish "Uploading..." state on the Save button while a file goes to Supabase Storage.
+    const setBusy = (busy) => { saveBtn.disabled = busy; saveBtn.textContent = busy ? 'Uploading…' : 'Save'; };
 
     if(type === 'note'){
       const body = backdrop.querySelector('#qcBody').value.trim();
@@ -452,29 +545,42 @@ function openQuickCaptureForm(type, onDone, defaultTopicId){
       const url = backdrop.querySelector('#qcUrl').value.trim();
       finish('locations', { topicId, name: title||'Untitled location', type: backdrop.querySelector('#qcType').value, mapsUrl:url, address:'', notes:'' }, `Location "${title||'Untitled location'}" saved`);
     } else if(type === 'reminder'){
-      finish('tasks', { topicId, title: title||'Reminder', priority:'medium', status:'todo',
-        dueDate: backdrop.querySelector('#qcDue').value, dueTime: backdrop.querySelector('#qcTime').value, isReminder:true, progress:0, subtasks:[] }, `Reminder set`);
+      // Reminders are their own table (not a task) so they can carry repeat/priority and drive browser notifications.
+      requestNotificationPermissionOnce();
+      finish('reminders', { topicId, title: title||'Reminder', date: backdrop.querySelector('#qcDue').value,
+        time: backdrop.querySelector('#qcTime').value, priority: backdrop.querySelector('#qcPriority').value,
+        repeat: backdrop.querySelector('#qcRepeat').value, notified:false }, `Reminder set`, true);
     } else if(type === 'voice'){
       const preview = backdrop.querySelector('#recPreview');
-      if(!preview.dataset.b64){ toast('Record something first'); return; }
-      finish('voiceNotes', { topicId, name: title||'Voice note', dataUrl: preview.dataset.b64 }, `Voice note saved`);
+      if(!preview.dataset.blobUrl){ toast('Record something first'); return; }
+      setBusy(true);
+      const blob = await (await fetch(preview.dataset.blobUrl)).blob();
+      const path = `${RAF.currentUser().id}/voice/${newId()}.webm`;
+      const url = await storageUpload('media', path, blob);
+      setBusy(false);
+      if(!url){ toast('Upload failed — check your connection'); return; }
+      finish('voiceNotes', { topicId, name: title||'Voice note', dataUrl: url }, `Voice note saved`);
     } else if(type === 'image' || type === 'screenshot'){
       const fileInput = backdrop.querySelector('#qcFile');
       const file = fileInput.files[0];
       if(!file){ toast('Choose a file'); return; }
-      const reader = new FileReader();
-      reader.onload = () => {
-        finish('media', { topicId, type, name: title||file.name, dataUrl: reader.result, caption:title }, `${type==='image'?'Image':'Screenshot'} uploaded`);
-      };
-      reader.readAsDataURL(file);
+      setBusy(true);
+      const path = `${RAF.currentUser().id}/${type}/${newId()}-${file.name}`;
+      const url = await storageUpload('media', path, file);
+      setBusy(false);
+      if(!url){ toast('Upload failed — check your connection'); return; }
+      finish('media', { topicId, type, name: title||file.name, dataUrl: url, caption:title }, `${type==='image'?'Image':'Screenshot'} uploaded`);
     } else if(type === 'video'){
       const fileInput = backdrop.querySelector('#qcFile');
       const url = backdrop.querySelector('#qcUrl').value.trim();
       const file = fileInput.files[0];
       if(file){
-        const reader = new FileReader();
-        reader.onload = () => finish('media', { topicId, type:'video', name:title||file.name, dataUrl: reader.result, caption:title }, 'Video uploaded');
-        reader.readAsDataURL(file);
+        setBusy(true);
+        const path = `${RAF.currentUser().id}/video/${newId()}-${file.name}`;
+        const uploadedUrl = await storageUpload('media', path, file);
+        setBusy(false);
+        if(!uploadedUrl){ toast('Upload failed — check your connection'); return; }
+        finish('media', { topicId, type:'video', name:title||file.name, dataUrl: uploadedUrl, caption:title }, 'Video uploaded');
       } else if(url){
         finish('media', { topicId, type:'video', name:title||url, url, caption:title }, 'Video link saved');
       } else { toast('Choose a file or paste a link'); }
@@ -591,6 +697,8 @@ function openAccountMenu(wrap){
     <div class="account-dropdown-item" id="ddImport">${ICONS.upload} Import</div>
     <div class="account-dropdown-sep"></div>
     <div class="account-dropdown-item" id="ddAbout">${ICONS.ai} About</div>
+    <div class="account-dropdown-sep"></div>
+    <div class="account-dropdown-item" id="ddLogout" style="color:var(--danger);">${ICONS.close} Log Out</div>
   `;
   wrap.appendChild(dd);
 
@@ -603,6 +711,11 @@ function openAccountMenu(wrap){
   dd.querySelector('#ddExport').addEventListener('click', () => { exportBackupFile(); closeAccountMenu(); });
   dd.querySelector('#ddImport').addEventListener('click', () => { closeAccountMenu(); triggerImportBackup(); });
   dd.querySelector('#ddAbout').addEventListener('click', () => { closeAccountMenu(); openAboutModal(); });
+  dd.querySelector('#ddLogout').addEventListener('click', async () => {
+    closeAccountMenu();
+    await authSignOut();
+    window.location.href = 'login.html';
+  });
 
   // close when clicking anywhere outside the dropdown
   setTimeout(() => document.addEventListener('click', outsideAccountMenuHandler), 0);
@@ -640,8 +753,9 @@ function triggerImportBackup(){
     b.querySelector('#mCancel').addEventListener('click', closeModal);
     b.querySelector('#mConfirm').addEventListener('click', () => {
       const reader = new FileReader();
-      reader.onload = () => {
-        if(RAF.importJSON(reader.result)){ toast('Backup imported'); closeModal(); setTimeout(()=>window.location.href='dashboard.html', 500); }
+      reader.onload = async () => {
+        const ok = await RAF.importJSON(reader.result);
+        if(ok){ toast('Backup imported'); closeModal(); setTimeout(()=>window.location.href='dashboard.html', 500); }
         else toast('Import failed — invalid file');
       };
       reader.readAsText(file);
@@ -656,7 +770,7 @@ function openAboutModal(){
       <div class="brand-mark" style="width:56px;height:56px;margin:0 auto 14px;">${ICONS.logo}</div>
       <h3 style="font-size:18px;">RAF SPACE</h3>
       <p style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">My Second Brain</p>
-      <p style="font-size:13px;color:var(--text-secondary);margin-top:16px;line-height:1.6;">A single offline workspace for notes, planning, media, locations and budgets — everything saved locally on this device, no account or internet required.</p>
+      <p style="font-size:13px;color:var(--text-secondary);margin-top:16px;line-height:1.6;">Your personal workspace for notes, planning, media, locations and budgets — securely synced to your account via Supabase, so it's the same on every device.</p>
     </div>
     <div class="modal-footer" style="justify-content:center;"><button class="btn btn-secondary" id="mOk">Close</button></div>`;
   const b = openModal(html);
@@ -664,12 +778,17 @@ function openAboutModal(){
   b.querySelector('#mOk').addEventListener('click', closeModal);
 }
 
-/* ---------------- Page init bootstrap ---------------- */
-function initShell(activeNav){
-  // first-run guard: every real page requires a profile; onboarding.html creates one and never calls initShell
-  if(!RAF.hasProfile()){
-    window.location.href = 'onboarding.html';
-    return;
+/* ---------------- Page init bootstrap ----------------
+   Every real page calls: `const ok = await initShell('pageId'); if(!ok) return;`
+   This awaits RAF.init() (which loads the signed-in user's data from
+   Supabase), redirects to login.html if there's no session, and only
+   then paints the sidebar/topbar/account menu. Returns false when it
+   redirected, so the caller knows to stop running page-specific code. */
+async function initShell(activeNav){
+  await RAF.init();
+  if(!RAF.currentUser()){
+    window.location.href = 'login.html';
+    return false;
   }
   initTheme();
   renderSidebar(activeNav);
@@ -677,4 +796,6 @@ function initShell(activeNav){
   initSearchOverlay();
   initQuickCaptureFab();
   renderAccountMenu();
+  startReminderScheduler(); // checks due reminders + shows browser notifications while any RAF SPACE tab is open
+  return true;
 }

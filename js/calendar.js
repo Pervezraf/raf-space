@@ -1,6 +1,6 @@
 /* RAF SPACE — calendar.js */
-(function(){
-  initShell('calendar');
+(async function(){
+  const ok = await initShell('calendar'); if(!ok) return;
   document.getElementById('mobileNavToggle').innerHTML = ICONS.menu;
   document.getElementById('icPlus').innerHTML = ICONS.plus;
   document.getElementById('searchIcon').innerHTML = ICONS.search;
@@ -79,5 +79,6 @@
     }).join('')}</div>`;
   }
 
+  RAF.onChange(render); // live-refresh this page when another device/tab changes data
   render();
 })();

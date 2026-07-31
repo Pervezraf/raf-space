@@ -1,6 +1,6 @@
 /* RAF SPACE — planner.js */
-(function(){
-  initShell('planner');
+(async function(){
+  const ok = await initShell('planner'); if(!ok) return;
   document.getElementById('mobileNavToggle').innerHTML = ICONS.menu;
   document.getElementById('icPlus').innerHTML = ICONS.plus;
   document.getElementById('searchIcon').innerHTML = ICONS.search;
@@ -133,5 +133,6 @@
     return `<div class="empty-state"><div class="icon">${ICONS.task}</div><h4>No tasks found</h4><p>Adjust your filters, or create a new task from any topic.</p></div>`;
   }
 
+  RAF.onChange(render); // live-refresh this page when another device/tab changes data
   render();
 })();

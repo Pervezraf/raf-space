@@ -1,10 +1,9 @@
 /* RAF SPACE — topic.js */
-(function(){
+(async function(){
+  const ok = await initShell(null); if(!ok) return; // no single nav item highlighted while inside a topic
   const params = new URLSearchParams(window.location.search);
   const topicId = params.get('id');
   let topic = RAF.find('topics', topicId);
-
-  initShell(null); // no single nav item highlighted while inside a topic
   document.getElementById('mobileNavToggle').innerHTML = ICONS.menu;
   document.getElementById('searchIcon').innerHTML = ICONS.search;
   document.getElementById('quickCaptureFab').innerHTML = ICONS.plus;
@@ -643,20 +642,21 @@
   function uploadDocument(){
     const input = document.createElement('input');
     input.type = 'file'; input.accept = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt';
-    input.addEventListener('change', () => {
+    input.addEventListener('change', async () => {
       const file = input.files[0];
       if(!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        RAF.add('media', { topicId:topic.id, type:'document', name:file.name, dataUrl:reader.result });
-        RAF.logEvent(topic.id, 'document', `Document "${file.name}" uploaded`);
-        renderTab(); toast('Document uploaded');
-      };
-      reader.readAsDataURL(file);
+      toast('Uploading…');
+      const path = `${RAF.currentUser().id}/document/${newId()}-${file.name}`;
+      const url = await storageUpload('media', path, file);
+      if(!url){ toast('Upload failed — check your connection'); return; }
+      RAF.add('media', { topicId:topic.id, type:'document', name:file.name, dataUrl:url });
+      RAF.logEvent(topic.id, 'document', `Document "${file.name}" uploaded`);
+      renderTab(); toast('Document uploaded');
     });
     input.click();
   }
 
+  RAF.onChange(() => { renderHero(); renderTab(); }); // live-refresh this page when another device/tab changes data
   renderHero();
   renderTab();
 })();

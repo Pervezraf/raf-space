@@ -1,6 +1,6 @@
 /* RAF SPACE — media.js */
-(function(){
-  initShell('media');
+(async function(){
+  const ok = await initShell('media'); if(!ok) return;
   document.getElementById('mobileNavToggle').innerHTML = ICONS.menu;
   document.getElementById('searchIcon').innerHTML = ICONS.search;
   document.getElementById('quickCaptureFab').innerHTML = ICONS.plus;
@@ -61,5 +61,6 @@
   document.getElementById('lbClose').addEventListener('click', () => { document.getElementById('lightbox').classList.remove('open'); document.getElementById('lbInner').innerHTML=''; });
   document.getElementById('lightbox').addEventListener('click', (e) => { if(e.target.id==='lightbox'){ e.currentTarget.classList.remove('open'); document.getElementById('lbInner').innerHTML=''; } });
 
+  RAF.onChange(render); // live-refresh this page when another device/tab changes data
   render();
 })();

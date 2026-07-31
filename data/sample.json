@@ -1,7 +1,7 @@
 {
-  "_comment": "This file documents the RAF SPACE data schema for reference. The live app stores its actual data in the browser's localStorage under the key 'rafspace_db_v1' — nothing here is loaded automatically. Use Settings → Export Backup to generate a real snapshot of your data in this same shape.",
+  "_comment": "This file is kept for reference only — it is not loaded by the app. RAF SPACE now stores all data in your Supabase project's Postgres database (see supabase/schema.sql for the real schema and SUPABASE_SETUP.md for setup). Use Settings -> Backup -> Export Backup to generate a real JSON snapshot of your account's data in roughly this shape.",
   "topics": [
-    { "id": "topic_example", "name": "Example Topic", "icon": "📁", "color": "#4F46E5", "description": "", "tags": [], "pinned": false, "favorite": false, "createdAt": "", "updatedAt": "" }
+    { "id": "uuid", "name": "Example Topic", "icon": "📁", "color": "#4F46E5", "description": "", "tags": [], "pinned": false, "favorite": false, "createdAt": "", "updatedAt": "" }
   ],
   "notes": [],
   "tasks": [],
@@ -13,5 +13,8 @@
   "timeline": [],
   "aiNotes": [],
   "voiceNotes": [],
-  "settings": { "theme": "light", "view": "grid" }
+  "reminders": [],
+  "profile": { "fullName": "", "username": "", "bio": "", "photo": "" },
+  "settings": { "theme": "system", "view": "grid" },
+  "searchHistory": []
 }
